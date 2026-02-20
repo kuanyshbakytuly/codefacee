@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeFace 🔥 – Submit Your Code to the Roast</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --accent:    #ff6b35;
+      --accent2:   #ff9f1c;
+      --green:     #3fb950;
+      --red:       #f85149;
+      --yellow:    #d29922;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --code-bg:   #010409;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated flame header bg ── */
+    @keyframes gradShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a0a00, #2d0f00, #1a0500, #0d1117);
+      background-size: 400% 400%;
+      animation: gradShift 8s ease infinite;
+      border-bottom: 1px solid #ff6b3530;
+      padding: 2.5rem 1rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 100%, #ff6b3515 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .logo {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ff6b35, #ff9f1c, #ffcc02);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .tagline {
+      margin-top: 0.6rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── Layout ── */
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── Input Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    #code-input {
+      width: 100%;
+      min-height: 260px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #c9d1d9;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      padding: 1rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      tab-size: 2;
+    }
+
+    #code-input:focus {
+      border-color: var(--accent);
+    }
+
+    #code-input::placeholder {
+      color: #3d444d;
+    }
+
+    /* ── Roast Button ── */
+    .btn-roast {
+      margin-top: 1rem;
+      width: 100%;
+      padding: 0.9rem 1.5rem;
+      background: linear-gradient(135deg, #c0392b, #e74c3c, #ff6b35);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+      box-shadow: 0 4px 20px #ff6b3540;
+    }
+
+    .btn-roast:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px #ff6b3560;
+    }
+
+    .btn-roast:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-roast:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ── Results ── */
+    #results { display: none; }
+
+    /* Score banner */
+    .score-banner {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 1.2rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      border: 1px solid;
+    }
+
+    .score-banner.bad  { background: #f8514910; border-color: #f8514930; }
+    .score-banner.mid  { background: #d2992210; border-color: #d2992230; }
+    .score-banner.good { background: #3fb95010; border-color: #3fb95030; }
+
+    .score-number {
+      font-size: 3.5rem;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bad  .score-number { color: var(--red);    }
+    .mid  .score-number { color: var(--yellow); }
+    .good .score-number { color: var(--green);  }
+
+    .score-info { flex: 1; }
+
+    .score-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .score-verdict {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .score-emoji { font-size: 2.5rem; }
+
+    /* Score meter */
+    .score-meter {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      margin: 1rem 0 1.5rem;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Roast text */
+    .roast-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 1.2rem 1.4rem;
+      font-size: 1rem;
+      line-height: 1.75;
+      color: #c9d1d9;
+      min-height: 80px;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+
+    /* Reference image strip */
+    .ref-image-strip {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1.2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .ref-image-strip img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+    }
+
+    /* Video section */
+    .video-wrapper {
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+      position: relative;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #result-video {
+      width: 100%;
+      display: none;
+      border-radius: 12px;
+    }
+
+    /* Spinner / loading */
+    .video-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 3rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #30363d;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-msg {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .loading-subtext {
+      font-size: 0.75rem;
+      color: #3d444d;
+    }
+
+    /* Error state */
+    .video-error {
+      display: none;
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--red);
+      font-size: 0.9rem;
+    }
+
+    /* ── Typewriter effect ── */
+    @keyframes blink { 50% { opacity: 0; } }
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--accent);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.8s step-end infinite;
+    }
+
+    /* ── Flame shimmer on new result ── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in { animation: fadeInUp 0.5s ease both; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: #3d444d;
+      font-size: 0.78rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── Utility ── */
+    .hidden { display: none !important; }
+    .flex-center { display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">🔥 CodeFace</div>
+  <div class="tagline">Submit your code. Get roasted. Watch the video.</div>
+</header>
+
+<!-- ── Main ──────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Input -->
+  <div class="card" id="input-card">
+    <div class="card-title">Paste your code below</div>
+    <textarea
+      id="code-input"
+      spellcheck="false"
+      placeholder="// Paste any code here and let OpenClaw tear it apart…
+function doSomething(x) {
+  var y = x * 2
+  if (y == true) {
+    return y
+  }
+}"
+    ></textarea>
+    <button class="btn-roast" id="roast-btn" onclick="submitCode()">
+      🔥 ROAST MY CODE
+    </button>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <!-- Score banner -->
+    <div class="score-banner animate-in" id="score-banner">
+      <div class="score-number" id="score-number">—</div>
+      <div class="score-info">
+        <div class="score-label">Code Quality Score &nbsp;/ 10</div>
+        <div class="score-verdict" id="score-verdict">…</div>
+      </div>
+      <div class="score-emoji" id="score-emoji">🤔</div>
+    </div>
+
+    <!-- Meter -->
+    <div class="score-meter">
+      <div class="score-fill" id="score-fill" style="width:0%"></div>
+    </div>
+
+    <!-- Roast text -->
+    <div class="card animate-in" style="animation-delay:.1s">
+      <div class="card-title">OpenClaw Says…</div>
+      <div class="roast-box" id="roast-text"></div>
+    </div>
+
+    <!-- Reference image used -->
+    <div class="ref-image-strip animate-in" id="ref-strip" style="animation-delay:.2s">
+      <img id="ref-img" src="" alt="reference" />
+      <div>
+        <div style="color:var(--text);font-weight:600" id="ref-label">Generating video…</div>
+        <div>Based on your code quality, the AI is becoming…</div>
+      </div>
+    </div>
+
+    <!-- Video -->
+    <div class="card animate-in" style="animation-delay:.3s">
+      <div class="card-title">Your Roast Video</div>
+      <div class="video-wrapper" id="video-wrapper">
+        <div class="video-loading" id="video-loading">
+          <div class="spinner"></div>
+          <div class="loading-msg" id="loading-msg">Generating your roast video with Wan 2.6…</div>
+          <div class="loading-subtext">This usually takes 1–3 minutes ☕</div>
+        </div>
+        <div class="video-error" id="video-error">
+          ⚠️ Video generation failed.<br/>
+          <small id="error-detail"></small>
+        </div>
+        <video id="result-video" controls playsinline></video>
+      </div>
+    </div>
+
+    <!-- Try again -->
+    <button class="btn-roast" onclick="tryAgain()" style="background:linear-gradient(135deg,#21262d,#30363d);box-shadow:none;margin-top:.5rem">
+      ↩ Roast Different Code
+    </button>
+
+  </div><!-- /results -->
+</main>
+
+<footer>
+  Built with <a href="https://www.alibabacloud.com/help/en/model-studio/">Wan 2.6</a>
+  &nbsp;+&nbsp;
+  <a href="https://openai.com/">OpenAI</a>
+  &nbsp;·&nbsp;
+  OpenAI / Wan 2.6 Code Roast Engine
+</footer>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let pollInterval = null;
+  let currentTaskId = null;
+
+  // ── Score helpers ──────────────────────────────────────────────────────────
+  const SCORE_CONFIG = {
+    bad:  { emoji: '🐒', color: '#f85149', fill: '#f85149', label: 'bad'  },
+    mid:  { emoji: '😐', color: '#d29922', fill: '#d29922', label: 'mid'  },
+    good: { emoji: '😎', color: '#3fb950', fill: '#3fb950', label: 'good' },
+  };
+
+  function imgType(score) {
+    if (score <= 4) return 'bad';
+    if (score >= 8) return 'good';
+    return 'mid';
+  }
+
+  // ── Typewriter ────────────────────────────────────────────────────────────
+  function typewrite(el, text, speed = 22) {
+    el.innerHTML = '';
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.appendChild(cursor);
+
+    const interval = setInterval(() => {
+      if (i < text.length) {
+        el.insertBefore(document.createTextNode(text[i++]), cursor);
+      } else {
+        clearInterval(interval);
+        cursor.remove();
+      }
+    }, speed);
+  }
+
+  // ── Submit ────────────────────────────────────────────────────────────────
+  async function submitCode() {
+    const code = document.getElementById('code-input').value.trim();
+    if (!code) { alert('Paste some code first!'); return; }
+
+    const btn = document.getElementById('roast-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Roasting…';
+
+    // Reset results
+    document.getElementById('results').style.display = 'none';
+    stopPolling();
+
+    try {
+      const res = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'roast', code }),
+      });
+
+      if (!res.ok) {
+        let errMsg = `Server error (${res.status})`;
+        try {
+          const err = await res.json();
+          errMsg = err.detail || errMsg;
+        } catch {
+          errMsg = (await res.text().catch(() => '')) || errMsg;
+        }
+        throw new Error(errMsg);
+      }
+
+      const data = await res.json();
+      showResults(data);
+
+    } catch (e) {
+      alert('Error: ' + e.message);
+      btn.disabled = false;
+      btn.textContent = '🔥 ROAST MY CODE';
+    }
+  }
+
+  // ── Show results ──────────────────────────────────────────────────────────
+  function showResults(data) {
+    const { task_id, score, roast, verdict, image_type } = data;
+    currentTaskId = task_id;
+
+    const type = imgType(score);
+    const cfg  = SCORE_CONFIG[type];
+
+    // Score banner
+    const banner = document.getElementById('score-banner');
+    banner.className = `score-banner animate-in ${type}`;
+    document.getElementById('score-number').textContent = score;
+    document.getElementById('score-verdict').textContent = verdict;
+    document.getElementById('score-emoji').textContent = cfg.emoji;
+
+    // Meter
+    const fill = document.getElementById('score-fill');
+    fill.style.background = cfg.fill;
+    setTimeout(() => { fill.style.width = (score * 10) + '%'; }, 100);
+
+    // Roast typewriter
+    setTimeout(() => typewrite(document.getElementById('roast-text'), roast), 200);
+
+    // Reference image strip
+    const refImg   = document.getElementById('ref-img');
+    const refLabel = document.getElementById('ref-label');
+    if (type === 'bad') {
+      refImg.src = '/images/AA1Rcmug.jpeg';
+      refLabel.textContent = '🐒 Your code summoned… the monkey';
+    } else if (type === 'good') {
+      refImg.src = '/images/actor-brad-pitt-attends-the-seventh-annual-jimmy-stewart-news-photo-1591818471.avif';
+      refLabel.textContent = '😎 Your code channeled… Brad Pitt energy';
+    } else {
+      refImg.src = '';
+      refImg.style.display = 'none';
+      refLabel.textContent = '😐 Mid-tier energy detected…';
+    }
+
+    // Reset video area
+    document.getElementById('result-video').style.display = 'none';
+    document.getElementById('result-video').src = '';
+    document.getElementById('video-loading').style.display  = 'flex';
+    document.getElementById('video-error').style.display    = 'none';
+    document.getElementById('loading-msg').textContent = 'Generating your roast video with Wan 2.6…';
+
+    // Show results section
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Start polling
+    startPolling(task_id);
+  }
+
+  // ── Poll for video ────────────────────────────────────────────────────────
+  const LOADING_MSGS = [
+    'Wan 2.6 is rendering your fate…',
+    'Summoning the roast spirits…',
+    'The monkey is warming up…',
+    'Almost ready to face the music…',
+    'AI is cooking something spicy…',
+  ];
+  let msgIdx = 0;
+
+  function startPolling(taskId) {
+    pollInterval = setInterval(async () => {
+      // Cycle loading messages
+      document.getElementById('loading-msg').textContent =
+        LOADING_MSGS[msgIdx++ % LOADING_MSGS.length];
+
+      try {
+        const res  = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'check', task_id: taskId }),
+        });
+        const data = await res.json();
+
+        if (data.status === 'completed' && data.video_url) {
+          stopPolling();
+          showVideo(data.video_url);
+        } else if (data.status === 'failed') {
+          stopPolling();
+          showVideoError(data.error || 'Unknown error');
+        }
+      } catch (e) {
+        console.error('Poll error:', e);
+      }
+    }, 4000);
+  }
+
+  function stopPolling() {
+    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+  }
+
+  function showVideo(url) {
+    document.getElementById('video-loading').style.display = 'none';
+    const vid = document.getElementById('result-video');
+    vid.src = url;
+    vid.style.display = 'block';
+    vid.play().catch(() => {});
+
+    // Re-enable button
+    const btn = document.getElementById('roast-btn');
+    btn.disabled = false;
+    btn.textContent = '🔥 ROAST MY CODE';
+  }
+
+  function showVideoError(msg) {
+    document.getElementById('video-loading').style.display = 'none';
+    document.getElementById('error-detail').textContent = msg;
+    document.getElementById('video-error').style.display = 'block';
+
+    const btn = document.getElementById('roast-btn');
+    btn.disabled = false;
+    btn.textContent = '🔥 ROAST MY CODE';
+  }
+
+  // ── Try again ─────────────────────────────────────────────────────────────
+  function tryAgain() {
+    stopPolling();
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('roast-btn').disabled = false;
+    document.getElementById('roast-btn').textContent = '🔥 ROAST MY CODE';
+    document.getElementById('input-card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ── Tab key in textarea ────────────────────────────────────────────────────
+  document.getElementById('code-input').addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const ta  = e.target;
+      const s   = ta.selectionStart;
+      ta.value  = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+    }
+    // Ctrl/Cmd+Enter to submit
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submitCode();
+  });
+</script>
+</body>
+</html>
